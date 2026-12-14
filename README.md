@@ -44,6 +44,8 @@ GEO1 nodes and directed edges -> list or CSR + reverse arcs
 
 ## Run It
 
+Use a C++20 standard library with `std::jthread`. On macOS, use the recent Xcode toolchain from the `macos-26` runner rather than Xcode 16.4.
+
 The native library uses C++20. The Python binding supports Python 3.10 and newer. Install pybind11 and build the native targets:
 
 ```sh
