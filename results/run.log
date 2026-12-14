@@ -1,0 +1,192 @@
+$ /usr/bin/python3 -m pip install -q pybind11==2.13.6
+$ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_PYTHON=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -Dpybind11_DIR=/usr/local/lib/python3.13/dist-packages/pybind11/share/cmake/pybind11 -DPYTHON_EXECUTABLE=/usr/bin/python3
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found Python: /usr/local/bin/python (found suitable version "3.13.18", minimum required is "3.7") found components: Interpreter Development.Module Development.Embed
+-- Performing Test HAS_FLTO
+-- Performing Test HAS_FLTO - Success
+-- Found pybind11: /usr/local/lib/python3.13/dist-packages/pybind11/include (found version "2.13.6")
+-- Configuring done (1.1s)
+-- Generating done (0.0s)
+CMake Warning:
+  Manually-specified variables were not used by the project:
+
+    PYTHON_EXECUTABLE
+
+
+-- Build files have been written to: /content/study-06-roads/geospatial-routing-engine/build
+$ cmake --build build --parallel 2
+[ 11%] Building CXX object CMakeFiles/geo_router.dir/src/hierarchy.cpp.o
+[ 22%] Building CXX object CMakeFiles/geo_router.dir/src/graph.cpp.o
+[ 33%] Linking CXX static library libgeo_router.a
+[ 33%] Built target geo_router
+[ 55%] Building CXX object CMakeFiles/geo_router_tests.dir/tests/test_graph.cpp.o
+[ 55%] Building CXX object CMakeFiles/route_cli.dir/cli/main.cpp.o
+[ 66%] Linking CXX executable route_cli
+[ 66%] Built target route_cli
+[ 77%] Building CXX object CMakeFiles/geo_router_python.dir/bindings/python.cpp.o
+[ 88%] Linking CXX executable geo_router_tests
+[ 88%] Built target geo_router_tests
+[100%] Linking CXX shared module geo_router.cpython-313-x86_64-linux-gnu.so
+lto-wrapper: warning: using serial compilation of 3 LTRANS jobs
+lto-wrapper: note: see the ‘-flto’ option documentation for more information
+[100%] Built target geo_router_python
+$ ctest --test-dir build --output-on-failure --no-tests=error
+Internal ctest changing into directory: /content/study-06-roads/geospatial-routing-engine/build
+Test project /content/study-06-roads/geospatial-routing-engine/build
+    Start 1: geo_router_tests
+1/1 Test #1: geo_router_tests .................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.00 sec
+$ cmake --install build --prefix /content/study-06-roads/geospatial-routing-engine/prefix
+-- Install configuration: "Release"
+-- Installing: /content/study-06-roads/geospatial-routing-engine/prefix/./geo_router.cpython-313-x86_64-linux-gnu.so
+-- Installing: /content/study-06-roads/geospatial-routing-engine/prefix/lib/libgeo_router.a
+-- Installing: /content/study-06-roads/geospatial-routing-engine/prefix/include
+-- Installing: /content/study-06-roads/geospatial-routing-engine/prefix/include/geo_router
+-- Installing: /content/study-06-roads/geospatial-routing-engine/prefix/include/geo_router/hierarchy.hpp
+-- Installing: /content/study-06-roads/geospatial-routing-engine/prefix/include/geo_router/graph.hpp
+-- Installing: /content/study-06-roads/geospatial-routing-engine/prefix/bin/route_cli
+$ /usr/bin/python3 -m pip wheel --no-deps -w dist .
+Processing ./.
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Installing backend dependencies: started
+  Installing backend dependencies: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: geospatial-routing-engine
+  Building wheel for geospatial-routing-engine (pyproject.toml): started
+  Building wheel for geospatial-routing-engine (pyproject.toml): finished with status 'done'
+  Created wheel for geospatial-routing-engine: filename=geospatial_routing_engine-0.1.0-cp313-cp313-linux_x86_64.whl size=135511 sha256=8a807c8de8da4d1c2b845b48db40a315ca30f4d3833f96ff71ab56322e991bb0
+  Stored in directory: /tmp/pip-ephem-wheel-cache-74oq76ts/wheels/90/06/c7/99172fee74aea804be5f00aa374c4ead054cd505b1e5a1d199
+Successfully built geospatial-routing-engine
+$ /usr/bin/python3 -m pip install --no-deps --target wheel-install /content/study-06-roads/geospatial-routing-engine/dist/geospatial_routing_engine-0.1.0-cp313-cp313-linux_x86_64.whl
+Processing ./dist/geospatial_routing_engine-0.1.0-cp313-cp313-linux_x86_64.whl
+Installing collected packages: geospatial-routing-engine
+Successfully installed geospatial-routing-engine-0.1.0
+$ /usr/bin/python3 -I -c import sys; sys.path.insert(0,'wheel-install'); import geo_router as g; assert hasattr(g,'Hierarchy') and hasattr(g,'RoadGraph')
+$ cmake -S . -B san -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -DCMAKE_EXE_LINKER_FLAGS=-no-pie
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Configuring done (0.8s)
+-- Generating done (0.0s)
+-- Build files have been written to: /content/study-06-roads/geospatial-routing-engine/san
+$ cmake --build san --parallel 2
+[ 14%] Building CXX object CMakeFiles/geo_router.dir/src/graph.cpp.o
+[ 28%] Building CXX object CMakeFiles/geo_router.dir/src/hierarchy.cpp.o
+[ 42%] Linking CXX static library libgeo_router.a
+[ 42%] Built target geo_router
+[ 71%] Building CXX object CMakeFiles/geo_router_tests.dir/tests/test_graph.cpp.o
+[ 71%] Building CXX object CMakeFiles/route_cli.dir/cli/main.cpp.o
+[ 85%] Linking CXX executable route_cli
+[ 85%] Built target route_cli
+[100%] Linking CXX executable geo_router_tests
+[100%] Built target geo_router_tests
+$ ctest --test-dir san --output-on-failure --no-tests=error
+Internal ctest changing into directory: /content/study-06-roads/geospatial-routing-engine/san
+Test project /content/study-06-roads/geospatial-routing-engine/san
+    Start 1: geo_router_tests
+1/1 Test #1: geo_router_tests .................   Passed    0.05 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.05 sec
+$ cmake -S . -B tsan -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS=-fsanitize=thread -fno-omit-frame-pointer -fno-pie -DCMAKE_EXE_LINKER_FLAGS=-no-pie
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Configuring done (0.7s)
+-- Generating done (0.0s)
+-- Build files have been written to: /content/study-06-roads/geospatial-routing-engine/tsan
+$ cmake --build tsan --parallel 2
+[ 14%] Building CXX object CMakeFiles/geo_router.dir/src/graph.cpp.o
+[ 28%] Building CXX object CMakeFiles/geo_router.dir/src/hierarchy.cpp.o
+[ 42%] Linking CXX static library libgeo_router.a
+[ 42%] Built target geo_router
+[ 57%] Building CXX object CMakeFiles/route_cli.dir/cli/main.cpp.o
+[ 71%] Building CXX object CMakeFiles/geo_router_tests.dir/tests/test_graph.cpp.o
+[ 85%] Linking CXX executable route_cli
+[ 85%] Built target route_cli
+[100%] Linking CXX executable geo_router_tests
+[100%] Built target geo_router_tests
+$ ctest --test-dir tsan --output-on-failure --no-tests=error
+Internal ctest changing into directory: /content/study-06-roads/geospatial-routing-engine/tsan
+Test project /content/study-06-roads/geospatial-routing-engine/tsan
+    Start 1: geo_router_tests
+1/1 Test #1: geo_router_tests .................***Failed    0.01 sec
+FATAL: ThreadSanitizer: unexpected memory mapping 0x79ab8dd72000-0x79ab8e200000
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.01 sec
+
+The following tests FAILED:
+	  1 - geo_router_tests (Failed)
+Errors while running CTest
+$ ctest --test-dir tsan --output-on-failure --no-tests=error
+Internal ctest changing into directory: /content/study-06-roads/geospatial-routing-engine/tsan
+Test project /content/study-06-roads/geospatial-routing-engine/tsan
+    Start 1: geo_router_tests
+1/1 Test #1: geo_router_tests .................***Failed    0.01 sec
+FATAL: ThreadSanitizer: unexpected memory mapping 0x78f63b672000-0x78f63bb00000
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.01 sec
+
+The following tests FAILED:
+	  1 - geo_router_tests (Failed)
+Errors while running CTest
+$ ctest --test-dir tsan --output-on-failure --no-tests=error
+Internal ctest changing into directory: /content/study-06-roads/geospatial-routing-engine/tsan
+Test project /content/study-06-roads/geospatial-routing-engine/tsan
+    Start 1: geo_router_tests
+1/1 Test #1: geo_router_tests .................***Failed    0.01 sec
+FATAL: ThreadSanitizer: unexpected memory mapping 0x789cdfa72000-0x789cdff00000
+
+
+0% tests passed, 1 tests failed out of 1
+
+Total Test time (real) =   0.01 sec
+
+The following tests FAILED:
+	  1 - geo_router_tests (Failed)
+Errors while running CTest
+$ ctest --test-dir tsan --output-on-failure --no-tests=error
+Internal ctest changing into directory: /content/study-06-roads/geospatial-routing-engine/tsan
+Test project /content/study-06-roads/geospatial-routing-engine/tsan
+    Start 1: geo_router_tests
+1/1 Test #1: geo_router_tests .................   Passed    0.03 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.03 sec
+$ /usr/bin/python3 experiments/study.py /content/study-06-roads/inputs/nyc.graph /content/study-06-roads/inputs/eta_predictions.csv
+$ /usr/bin/python3 experiments/hierarchy.py /content/study-06-roads/inputs/nyc.graph /content/study-06-roads/inputs/eta_predictions.csv /content/study-06-roads/taxi_zone_lookup.csv

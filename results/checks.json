@@ -1,0 +1,10 @@
+{
+  "graph_sha256": "c464fb3a97ffa7ee71c99e9e5001e48feed8bc60fb03ca198033405fe7939944",
+  "version": "9dab045245e2e59c",
+  "nodes": 55378,
+  "edges": 139262,
+  "serialized_bytes": 10346557,
+  "queries": 73,
+  "random_checks": 17424,
+  "process_peak_rss_native_units": 260660
+}

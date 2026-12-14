@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Route study · Geospatial Routing Engine</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f4f1e8;
+        --surface: #fffdf8;
+        --ink: #163348;
+        --muted: #536a73;
+        --rule: #d5dcd8;
+        --road: #c7d1d5;
+        --blue: #2478a5;
+        --yellow: #e2b324;
+        --focus: #bb4929;
+      }
+      * { box-sizing: border-box; }
+      html { background: var(--paper); font-size: 16px; }
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        font-family: 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif;
+        line-height: 1.5;
+        margin: 0;
+      }
+      ::selection { background: #c6dce1; color: var(--ink); }
+      a { color: var(--blue); text-underline-offset: .18em; }
+      a:focus-visible, button:focus-visible, select:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 3px;
+      }
+      .page { margin: 0 auto; max-width: 1440px; padding: 2.5rem 2rem 2rem; }
+      .masthead {
+        align-items: end;
+        border-bottom: 1px solid var(--rule);
+        display: flex;
+        gap: 2rem;
+        justify-content: space-between;
+        padding-bottom: 1.4rem;
+      }
+      h1, h2, p { margin-top: 0; }
+      h1 {
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 2.7rem;
+        font-weight: 400;
+        letter-spacing: -.025em;
+        line-height: 1.05;
+        margin-bottom: .55rem;
+      }
+      .masthead p { color: var(--muted); margin-bottom: 0; max-width: 65ch; }
+      .version {
+        color: var(--muted);
+        font-size: .78rem;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .explorer {
+        align-items: start;
+        display: grid;
+        gap: 1.25rem;
+        grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
+        padding-top: 1.25rem;
+      }
+      .controls, .map-panel {
+        background: var(--surface);
+        border: 1px solid var(--rule);
+      }
+      .controls { padding: 1.2rem; }
+      .field-label, legend {
+        color: var(--ink);
+        display: block;
+        font-size: .78rem;
+        font-weight: 700;
+        letter-spacing: .045em;
+        margin-bottom: .45rem;
+        text-transform: uppercase;
+      }
+      select {
+        appearance: auto;
+        background: var(--surface);
+        border: 1px solid #879da1;
+        border-radius: 3px;
+        color: var(--ink);
+        font: inherit;
+        min-height: 2.8rem;
+        padding: .45rem .6rem;
+        width: 100%;
+      }
+      fieldset { border: 0; margin: 1.35rem 0 1.15rem; padding: 0; }
+      .route-switch { display: grid; gap: .5rem; grid-template-columns: 1fr 1fr; }
+      button {
+        background: var(--surface);
+        border: 1px solid #879da1;
+        border-radius: 3px;
+        color: var(--ink);
+        cursor: pointer;
+        font: inherit;
+        font-size: .88rem;
+        min-height: 2.75rem;
+        padding: .55rem .65rem;
+        transition: background-color 160ms ease, border-color 160ms ease,
+                    color 160ms ease;
+      }
+      button:hover { border-color: var(--ink); }
+      button[aria-pressed="true"] {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: white;
+      }
+      button:disabled, select:disabled {
+        cursor: not-allowed;
+        opacity: .58;
+      }
+      .route-facts {
+        border-bottom: 1px solid var(--rule);
+        border-top: 1px solid var(--rule);
+        display: grid;
+        gap: .2rem 1rem;
+        grid-template-columns: 1fr auto;
+        margin: 1.1rem 0;
+        padding: .8rem 0;
+      }
+      .route-facts dt { color: var(--muted); font-size: .88rem; }
+      .route-facts dd {
+        font-size: .93rem;
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        margin: 0;
+        text-align: right;
+      }
+      .prediction {
+        color: var(--ink);
+        font-size: .9rem;
+        margin: 1.1rem 0;
+      }
+      .prediction strong { display: block; margin-bottom: .2rem; }
+      .note, .attribution { color: var(--muted); font-size: .8rem; }
+      .note { margin: 1.1rem 0 .9rem; }
+      .attribution { border-top: 1px solid var(--rule); margin: 0; padding-top: .85rem; }
+      .attribution a { display: inline-block; margin-top: .2rem; }
+      .status {
+        color: var(--muted);
+        font-size: .84rem;
+        min-height: 1.4rem;
+        margin: .45rem 0 0;
+      }
+      .status:empty { display: none; }
+      .status[data-state="error"] { color: #8c321d; }
+      .map-panel { min-width: 0; padding: 1rem; }
+      .map-heading {
+        align-items: start;
+        display: flex;
+        gap: 1rem;
+        justify-content: space-between;
+        padding: .15rem .2rem .85rem;
+      }
+      h2 {
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 1.25rem;
+        font-weight: 400;
+        margin-bottom: .15rem;
+      }
+      .map-heading p { color: var(--muted); font-size: .82rem; margin-bottom: 0; }
+      .map-wrap {
+        background: #edf1ef;
+        border: 1px solid var(--rule);
+        min-height: 380px;
+        overflow: hidden;
+      }
+      svg { display: block; height: min(70vh, 700px); min-height: 380px; width: 100%; }
+      .road {
+        fill: none;
+        stroke: var(--road);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 2.1;
+      }
+      .route-line {
+        fill: none;
+        stroke: var(--blue);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 8;
+      }
+      .route-line[data-objective="time"] { stroke: var(--yellow); }
+      .marker-start { fill: var(--blue); stroke: var(--surface); stroke-width: 4; }
+      .marker-end { fill: var(--yellow); stroke: var(--ink); stroke-width: 3; }
+      .map-label {
+        fill: var(--ink);
+        font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        font-size: 22px;
+        font-weight: 700;
+        paint-order: stroke;
+        stroke: var(--surface);
+        stroke-linejoin: round;
+        stroke-width: 6px;
+      }
+      .map-caption {
+        border-top: 1px solid var(--rule);
+        color: var(--muted);
+        font-size: .8rem;
+        margin: .75rem .15rem 0;
+        padding-top: .7rem;
+      }
+      .map-context { fill: none; stroke: #aebdc2; stroke-width: 1; }
+      @media (max-width: 860px) {
+        .page { padding-left: 1.25rem; padding-right: 1.25rem; }
+        .explorer { grid-template-columns: minmax(225px, 280px) minmax(0, 1fr); }
+        .controls { padding: 1rem; }
+      }
+      @media (max-width: 640px) {
+        .page { padding: 1.35rem .85rem 1rem; }
+        .masthead {
+          align-items: start;
+          flex-direction: column;
+          padding-bottom: .7rem;
+          gap: .3rem;
+        }
+        h1 { font-size: 1.85rem; }
+        .explorer { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+        .controls { display: contents; }
+        .field-label { margin: 0; }
+        fieldset { margin: .35rem 0; min-width: 0; }
+        .map-panel { grid-row: 5; padding: .5rem; }
+        .route-switch { max-width: 440px; }
+        .map-heading { display: none; }
+        .map-wrap, svg { min-height: 0; }
+        svg { height: auto; aspect-ratio: 10 / 7; }
+        .map-label { font-size: 34px; }
+        .road { stroke-width: 3; }
+        .route-line { stroke-width: 10; }
+        .map-caption { margin-top: .35rem; padding-top: .35rem; }
+        .route-facts, .prediction, .note, .attribution { margin: .4rem 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          transition-duration: .01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="masthead">
+        <div>
+          <h1>NYC route comparison</h1>
+          <p>Compare shortest distance with the fastest route at fixed road speeds.</p>
+        </div>
+        <span class="version" id="version">Published network</span>
+      </header>
+      <main class="explorer">
+        <section class="controls" aria-label="Route controls and measurements">
+          <label class="field-label" for="trip">Example trip</label>
+          <select id="trip" disabled aria-describedby="trip-help">
+            <option>Loading published routes…</option>
+          </select>
+          <p id="trip-help" class="status">Choose a published example; no raw trip records are shown.</p>
+
+          <fieldset>
+            <legend>Route objective</legend>
+            <div class="route-switch">
+              <button id="distance" type="button" aria-pressed="true" disabled>Shortest</button>
+              <button id="time" type="button" aria-pressed="false" disabled>Fastest static</button>
+            </div>
+          </fieldset>
+
+          <dl class="route-facts">
+            <dt>Network distance</dt>
+            <dd id="distance-value">—</dd>
+            <dt>Static route time</dt>
+            <dd id="duration-value">—</dd>
+          </dl>
+
+          <p class="prediction" id="prediction">
+            <strong>Whole-trip prediction</strong>
+            <span id="prediction-value">—</span>
+          </p>
+
+          <p class="note">Paths show network routes, not actual GPS traces. Whole-trip prediction is a separate estimate, not the route's static travel time.</p>
+          <p class="attribution">
+            <span id="attribution">Map context and routing examples use the published study archive.</span><br>
+            <a href="https://www.openstreetmap.org/copyright"
+               target="_blank" rel="noreferrer">OpenStreetMap copyright and ODbL</a>
+          </p>
+          <p class="status" id="status" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="map-panel" aria-label="Selected route map">
+          <div class="map-heading">
+            <div>
+              <h2 id="map-title">Selected route</h2>
+              <p id="map-description">Road context with the chosen network path highlighted.</p>
+            </div>
+          </div>
+          <div class="map-wrap">
+            <svg id="map" viewBox="0 0 1000 700" role="img"
+                 aria-labelledby="map-title map-description">
+              <g id="roads" aria-hidden="true"></g>
+              <path id="route" class="route-line" data-objective="distance"
+                    aria-hidden="true"></path>
+              <circle id="start" class="marker-start" r="11"
+                      aria-hidden="true"></circle>
+              <circle id="end" class="marker-end" r="11"
+                      aria-hidden="true"></circle>
+              <text id="start-label" class="map-label">Start</text>
+              <text id="end-label" class="map-label">End</text>
+            </svg>
+          </div>
+          <p class="map-caption" id="map-caption">Select an example to fit the map to its route.</p>
+        </section>
+      </main>
+    </div>
+
+    <script defer src="../results/map_data.js"></script>
+    <script>
+      (() => {
+        const namespace = "http://www.w3.org/2000/svg";
+        const tripSelect = document.getElementById("trip");
+        const distanceButton = document.getElementById("distance");
+        const timeButton = document.getElementById("time");
+        const status = document.getElementById("status");
+        const roadLayer = document.getElementById("roads");
+        const routePath = document.getElementById("route");
+        const startMarker = document.getElementById("start");
+        const endMarker = document.getElementById("end");
+        const startLabel = document.getElementById("start-label");
+        const endLabel = document.getElementById("end-label");
+        const extent = { width: 1000, height: 700, padding: 92 };
+        let trips = [];
+        let objective = "distance";
+
+        function setStatus(message, state = "") {
+          status.textContent = message;
+          status.dataset.state = state;
+        }
+
+        function validPoint(point) {
+          return Array.isArray(point) && point.length >= 2 &&
+            Number.isFinite(Number(point[0])) &&
+            Number.isFinite(Number(point[1]));
+        }
+
+        function validRoute(route) {
+          return route && Array.isArray(route.coordinates) &&
+            route.coordinates.length > 0 && route.coordinates.every(validPoint) &&
+            Number.isFinite(Number(route.distance_m)) &&
+            Number.isFinite(Number(route.static_duration_s));
+        }
+
+        function validTrip(trip) {
+          return trip && typeof trip.label === "string" &&
+            validRoute(trip.distance) && validRoute(trip.time) &&
+            Number.isFinite(Number(trip.eta_s)) &&
+            Number.isFinite(Number(trip.lower_s)) &&
+            Number.isFinite(Number(trip.upper_s));
+        }
+
+        function routeFor(trip) {
+          return objective === "distance" ? trip.distance : trip.time;
+        }
+
+        function projectRoute(coordinates) {
+          const longitudes = coordinates.map(point => Number(point[0]));
+          const latitudes = coordinates.map(point => Number(point[1]));
+          let minLon = Math.min(...longitudes);
+          let maxLon = Math.max(...longitudes);
+          let minLat = Math.min(...latitudes);
+          let maxLat = Math.max(...latitudes);
+          let spanLon = maxLon - minLon;
+          let spanLat = maxLat - minLat;
+          if (spanLon === 0) spanLon = 0.002;
+          if (spanLat === 0) spanLat = 0.002;
+          minLon -= spanLon * .16;
+          maxLon += spanLon * .16;
+          minLat -= spanLat * .16;
+          maxLat += spanLat * .16;
+          const midLat = (minLat + maxLat) / 2 * Math.PI / 180;
+          const longitudeScale = Math.max(Math.cos(midLat), .01);
+          const projectedWidth = (maxLon - minLon) * longitudeScale;
+          const projectedHeight = maxLat - minLat;
+          const scale = Math.min(
+            (extent.width - 2 * extent.padding) / projectedWidth,
+            (extent.height - 2 * extent.padding) / projectedHeight
+          );
+          const usedWidth = projectedWidth * scale;
+          const usedHeight = projectedHeight * scale;
+          const left = (extent.width - usedWidth) / 2;
+          const top = (extent.height - usedHeight) / 2;
+          return point => [
+            left + (Number(point[0]) - minLon) * longitudeScale * scale,
+            top + (maxLat - Number(point[1])) * scale
+          ];
+        }
+
+        function pathData(coordinates, project) {
+          return coordinates.map((point, index) => {
+            const [x, y] = project(point);
+            return `${index === 0 ? "M" : "L"} ${x.toFixed(2)} ${y.toFixed(2)}`;
+          }).join(" ");
+        }
+
+        function drawRoads(project) {
+          const roads = window.ROUTE_DATA.roads;
+          const segments = [];
+          for (const segment of roads) {
+            if (!Array.isArray(segment) || segment.length < 2 ||
+                !segment.every(validPoint)) continue;
+            segments.push(pathData(segment, project));
+          }
+          const path = document.createElementNS(namespace, "path");
+          path.setAttribute("class", "road");
+          path.setAttribute("d", segments.join(" "));
+          roadLayer.replaceChildren(path);
+        }
+
+        function formatMinutes(seconds) {
+          return `${(Number(seconds) / 60).toFixed(1)} min`;
+        }
+
+        function draw() {
+          const trip = trips[Number(tripSelect.value)];
+          if (!trip) return;
+          document.getElementById("trip-help").textContent = trip.label;
+          const route = routeFor(trip);
+          if (!validRoute(route)) {
+            setStatus("This example has no valid route for the selected objective.", "error");
+            return;
+          }
+          const project = projectRoute(route.coordinates);
+          drawRoads(project);
+          routePath.setAttribute("d", pathData(route.coordinates, project));
+          routePath.dataset.objective = objective;
+          const first = project(route.coordinates[0]);
+          const last = project(route.coordinates[route.coordinates.length - 1]);
+          startMarker.setAttribute("cx", first[0]);
+          startMarker.setAttribute("cy", first[1]);
+          endMarker.setAttribute("cx", last[0]);
+          endMarker.setAttribute("cy", last[1]);
+          startLabel.setAttribute("x", first[0] + 17);
+          startLabel.setAttribute("y", first[1] - 13);
+          endLabel.setAttribute("x", last[0] + 17);
+          endLabel.setAttribute("y", last[1] - 13);
+          startLabel.textContent = "Start";
+          endLabel.textContent = "End";
+
+          const meters = Number(route.distance_m);
+          document.getElementById("distance-value").textContent =
+            `${(meters / 1000).toFixed(2)} km`;
+          document.getElementById("duration-value").textContent =
+            formatMinutes(route.static_duration_s);
+          document.getElementById("prediction-value").textContent =
+            `${formatMinutes(trip.eta_s)} estimate · 80% range ` +
+            `${formatMinutes(trip.lower_s)}–${formatMinutes(trip.upper_s)}`;
+          document.getElementById("map-title").textContent = trip.label;
+          document.getElementById("map-caption").textContent =
+            `${objective === "distance" ? "Shortest" : "Fastest static"} route · ` +
+            `${route.coordinates.length - 1} edges`;
+          distanceButton.setAttribute("aria-pressed", String(objective === "distance"));
+          timeButton.setAttribute("aria-pressed", String(objective === "time"));
+          setStatus("");
+
+          if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            const length = routePath.getTotalLength();
+            if (Number.isFinite(length) && length > 0) {
+              routePath.animate(
+                [{ strokeDasharray: `${length}`, strokeDashoffset: `${length}` },
+                 { strokeDasharray: `${length}`, strokeDashoffset: "0" }],
+                { duration: 540, easing: "cubic-bezier(.16, 1, .3, 1)" }
+              );
+            }
+          }
+        }
+
+        function initialize() {
+          const data = window.ROUTE_DATA;
+          if (!data || !Array.isArray(data.roads) ||
+              !Array.isArray(data.trips)) {
+            tripSelect.disabled = true;
+            setStatus("Published route data is not available beside this viewer.", "error");
+            return;
+          }
+          trips = data.trips.filter(validTrip);
+          if (trips.length === 0) {
+            tripSelect.disabled = true;
+            setStatus("The published archive contains no usable route examples.", "error");
+            return;
+          }
+          tripSelect.replaceChildren();
+          for (const [index, trip] of trips.entries()) {
+            const option = document.createElement("option");
+            option.value = String(index);
+            option.textContent = trip.label
+              .replaceAll("Upper East Side", "UES")
+              .replaceAll("Upper West Side", "UWS")
+              .replace("Sutton Place/Turtle Bay North", "Sutton Place");
+            option.title = trip.label;
+            tripSelect.append(option);
+          }
+          tripSelect.disabled = false;
+          distanceButton.disabled = false;
+          timeButton.disabled = false;
+          document.getElementById("version").textContent =
+            `Network ${String(data.version)}`;
+          document.getElementById("attribution").textContent =
+            String(data.attribution || "Map data © OpenStreetMap contributors.");
+          tripSelect.addEventListener("change", draw);
+          distanceButton.addEventListener("click", () => {
+            objective = "distance";
+            draw();
+          });
+          timeButton.addEventListener("click", () => {
+            objective = "time";
+            draw();
+          });
+          draw();
+        }
+
+        document.addEventListener("DOMContentLoaded", initialize, { once: true });
+      })();
+    </script>
+  </body>
+</html>

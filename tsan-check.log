@@ -1,0 +1,32 @@
+['cmake', '-S', '.', '-B', 'tsan', '-DCMAKE_BUILD_TYPE=Debug', '-DCMAKE_CXX_FLAGS=-fsanitize=thread -fno-omit-frame-pointer -fno-pie', '-DCMAKE_EXE_LINKER_FLAGS=-no-pie']
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Configuring done (0.6s)
+-- Generating done (0.0s)
+-- Build files have been written to: /content/study-03/geospatial-routing-engine/tsan
+['cmake', '--build', 'tsan', '--parallel', '2']
+[ 16%] Building CXX object CMakeFiles/geo_router.dir/src/graph.cpp.o
+[ 33%] Linking CXX static library libgeo_router.a
+[ 33%] Built target geo_router
+[ 50%] Building CXX object CMakeFiles/geo_router_tests.dir/tests/test_graph.cpp.o
+[ 66%] Building CXX object CMakeFiles/route_cli.dir/cli/main.cpp.o
+[ 83%] Linking CXX executable route_cli
+[ 83%] Built target route_cli
+[100%] Linking CXX executable geo_router_tests
+[100%] Built target geo_router_tests
+['ctest', '--test-dir', 'tsan', '--output-on-failure', '--no-tests=error']
+Internal ctest changing into directory: /content/study-03/geospatial-routing-engine/tsan
+Test project /content/study-03/geospatial-routing-engine/tsan
+    Start 1: geo_router_tests
+1/1 Test #1: geo_router_tests .................   Passed    0.03 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.03 sec

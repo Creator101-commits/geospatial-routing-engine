@@ -1,0 +1,12 @@
+{
+  "generated_pair_weights": 8112,
+  "saved_pairs_per_weight": 73,
+  "concurrent_pairs_per_weight": 256,
+  "taxi_pairs_per_weight": 512,
+  "graph_version": "9dab045245e2e59c",
+  "costs": [
+    "distance",
+    "time"
+  ],
+  "rounds": 5
+}

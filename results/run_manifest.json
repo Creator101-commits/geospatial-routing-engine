@@ -1,0 +1,253 @@
+{
+  "schema_version": 1,
+  "tag": "study-06-roads",
+  "project": "geospatial-routing-engine",
+  "start": "2026-12-13T23:56:01.922188+00:00",
+  "seed": 2718,
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "python": "3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]",
+  "machine": "x86_64",
+  "runtime": "Google Colab CPU",
+  "compiler": "c++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+  "cpu": "CPU(s):                                  2\nModel name:                              Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "blas_threads": 1,
+  "source_files": {
+    "geospatial-routing-engine/CMakeLists.txt": "a6b49daed8f477aabe89aeeff95f23eee0ae927ccab7967b8877780eea17f533",
+    "geospatial-routing-engine/bindings/python.cpp": "1111b53ff9c21bd4d5f6225d9b7c4ff61a0aab7cf70e34488d0715310cea2f3b",
+    "geospatial-routing-engine/cli/main.cpp": "1f968a046b1fa2663cd225004c937e6f1da31b57b323206caa03dde8d0833330",
+    "geospatial-routing-engine/demo/index.html": "1221174152b7c719f713b10b96e17873654646700c025a4d1ead0742f163e388",
+    "geospatial-routing-engine/experiments/hierarchy.py": "0ec0b435baef6773a5296f4e1c457f11ddf5bb80f4a56bf078a7abf362dcaa90",
+    "geospatial-routing-engine/experiments/study.py": "10a9ee43f4ff132c902238da18cad122b156792fc22981c1286dae54bd1bccff",
+    "geospatial-routing-engine/include/geo_router/graph.hpp": "d1956d979206f547b6259e05a77486e7b77a38690de1c0a10355eef992e9b7cc",
+    "geospatial-routing-engine/include/geo_router/hierarchy.hpp": "a1f2d98492089f86ea6de52a29f3d2d22d851e0d2c32971882c7b9a7cc5bde4a",
+    "geospatial-routing-engine/pyproject.toml": "0fbe0b60849a968777d8f03ec62dda39faa3d19a9633669d53693b07405c4fd1",
+    "geospatial-routing-engine/src/graph.cpp": "ae3c9caf05aec5ba964e719bd697b39dce56b85da884cf2344be313e1ebf3ce8",
+    "geospatial-routing-engine/src/hierarchy.cpp": "faf7eca8df1c280bbef5f679909ae315c985b34c6c60e96f377116489f19b55b",
+    "geospatial-routing-engine/tests/test_graph.cpp": "9d116ae5161200124f81bfc744c7bddf174aefdd1a50c88d3391ca9e242135a5"
+  },
+  "commit": null,
+  "input_bundle": "5936e421782b8f3522d5388186231f6f2d372fe2e82afe44c21e5b893d445f02",
+  "protocol_sha256": "3a894a50f4a8a2ef8e6c2ee84e6c3f8f75f4b664cd74322b8c3fdb7b68d72f37",
+  "commands": [
+    [
+      "/usr/bin/python3",
+      "-m",
+      "pip",
+      "install",
+      "-q",
+      "pybind11==2.13.6"
+    ],
+    [
+      "cmake",
+      "-S",
+      ".",
+      "-B",
+      "build",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DBUILD_PYTHON=ON",
+      "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+      "-Dpybind11_DIR=/usr/local/lib/python3.13/dist-packages/pybind11/share/cmake/pybind11",
+      "-DPYTHON_EXECUTABLE=/usr/bin/python3"
+    ],
+    [
+      "cmake",
+      "--build",
+      "build",
+      "--parallel",
+      "2"
+    ],
+    [
+      "ctest",
+      "--test-dir",
+      "build",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    [
+      "cmake",
+      "--install",
+      "build",
+      "--prefix",
+      "/content/study-06-roads/geospatial-routing-engine/prefix"
+    ],
+    [
+      "/usr/bin/python3",
+      "-m",
+      "pip",
+      "wheel",
+      "--no-deps",
+      "-w",
+      "dist",
+      "."
+    ],
+    [
+      "/usr/bin/python3",
+      "-m",
+      "pip",
+      "install",
+      "--no-deps",
+      "--target",
+      "wheel-install",
+      "/content/study-06-roads/geospatial-routing-engine/dist/geospatial_routing_engine-0.1.0-cp313-cp313-linux_x86_64.whl"
+    ],
+    [
+      "/usr/bin/python3",
+      "-I",
+      "-c",
+      "import sys; sys.path.insert(0,'wheel-install'); import geo_router as g; assert hasattr(g,'Hierarchy') and hasattr(g,'RoadGraph')"
+    ],
+    [
+      "cmake",
+      "-S",
+      ".",
+      "-B",
+      "san",
+      "-DCMAKE_BUILD_TYPE=Debug",
+      "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie",
+      "-DCMAKE_EXE_LINKER_FLAGS=-no-pie"
+    ],
+    [
+      "cmake",
+      "--build",
+      "san",
+      "--parallel",
+      "2"
+    ],
+    [
+      "ctest",
+      "--test-dir",
+      "san",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    [
+      "cmake",
+      "-S",
+      ".",
+      "-B",
+      "tsan",
+      "-DCMAKE_BUILD_TYPE=Debug",
+      "-DCMAKE_CXX_FLAGS=-fsanitize=thread -fno-omit-frame-pointer -fno-pie",
+      "-DCMAKE_EXE_LINKER_FLAGS=-no-pie"
+    ],
+    [
+      "cmake",
+      "--build",
+      "tsan",
+      "--parallel",
+      "2"
+    ],
+    [
+      "ctest",
+      "--test-dir",
+      "tsan",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    [
+      "ctest",
+      "--test-dir",
+      "tsan",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    [
+      "ctest",
+      "--test-dir",
+      "tsan",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    [
+      "ctest",
+      "--test-dir",
+      "tsan",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    [
+      "/usr/bin/python3",
+      "experiments/study.py",
+      "/content/study-06-roads/inputs/nyc.graph",
+      "/content/study-06-roads/inputs/eta_predictions.csv"
+    ],
+    [
+      "/usr/bin/python3",
+      "experiments/hierarchy.py",
+      "/content/study-06-roads/inputs/nyc.graph",
+      "/content/study-06-roads/inputs/eta_predictions.csv",
+      "/content/study-06-roads/taxi_zone_lookup.csv"
+    ]
+  ],
+  "exit_status": 0,
+  "packages": {
+    "pybind11": "2.13.6",
+    "numpy": "2.4.6",
+    "scipy": "1.16.3",
+    "matplotlib": "3.10.0",
+    "networkx": "3.7",
+    "scikit-learn": "1.6.1"
+  },
+  "wheel": {
+    "filename": "geospatial_routing_engine-0.1.0-cp313-cp313-linux_x86_64.whl",
+    "sha256": "8a807c8de8da4d1c2b845b48db40a315ca30f4d3833f96ff71ab56322e991bb0"
+  },
+  "compile_commands": [
+    {
+      "directory": "/content/study-06-roads/geospatial-routing-engine/build",
+      "command": "/usr/bin/c++  -I/content/study-06-roads/geospatial-routing-engine/include -O3 -DNDEBUG -std=gnu++20 -fPIC -o CMakeFiles/geo_router.dir/src/graph.cpp.o -c /content/study-06-roads/geospatial-routing-engine/src/graph.cpp",
+      "file": "/content/study-06-roads/geospatial-routing-engine/src/graph.cpp",
+      "output": "CMakeFiles/geo_router.dir/src/graph.cpp.o"
+    },
+    {
+      "directory": "/content/study-06-roads/geospatial-routing-engine/build",
+      "command": "/usr/bin/c++  -I/content/study-06-roads/geospatial-routing-engine/include -O3 -DNDEBUG -std=gnu++20 -fPIC -o CMakeFiles/geo_router.dir/src/hierarchy.cpp.o -c /content/study-06-roads/geospatial-routing-engine/src/hierarchy.cpp",
+      "file": "/content/study-06-roads/geospatial-routing-engine/src/hierarchy.cpp",
+      "output": "CMakeFiles/geo_router.dir/src/hierarchy.cpp.o"
+    },
+    {
+      "directory": "/content/study-06-roads/geospatial-routing-engine/build",
+      "command": "/usr/bin/c++  -I/content/study-06-roads/geospatial-routing-engine/include -O3 -DNDEBUG -std=gnu++20 -o CMakeFiles/route_cli.dir/cli/main.cpp.o -c /content/study-06-roads/geospatial-routing-engine/cli/main.cpp",
+      "file": "/content/study-06-roads/geospatial-routing-engine/cli/main.cpp",
+      "output": "CMakeFiles/route_cli.dir/cli/main.cpp.o"
+    },
+    {
+      "directory": "/content/study-06-roads/geospatial-routing-engine/build",
+      "command": "/usr/bin/c++  -I/content/study-06-roads/geospatial-routing-engine/include -O3 -DNDEBUG -std=gnu++20 -o CMakeFiles/geo_router_tests.dir/tests/test_graph.cpp.o -c /content/study-06-roads/geospatial-routing-engine/tests/test_graph.cpp",
+      "file": "/content/study-06-roads/geospatial-routing-engine/tests/test_graph.cpp",
+      "output": "CMakeFiles/geo_router_tests.dir/tests/test_graph.cpp.o"
+    },
+    {
+      "directory": "/content/study-06-roads/geospatial-routing-engine/build",
+      "command": "/usr/bin/c++ -Dgeo_router_python_EXPORTS -I/content/study-06-roads/geospatial-routing-engine/include -isystem /usr/include/python3.13 -isystem /usr/local/lib/python3.13/dist-packages/pybind11/include -O3 -DNDEBUG -std=gnu++20 -fPIC -fvisibility=hidden -flto -fno-fat-lto-objects -o CMakeFiles/geo_router_python.dir/bindings/python.cpp.o -c /content/study-06-roads/geospatial-routing-engine/bindings/python.cpp",
+      "file": "/content/study-06-roads/geospatial-routing-engine/bindings/python.cpp",
+      "output": "CMakeFiles/geo_router_python.dir/bindings/python.cpp.o"
+    }
+  ],
+  "zone_lookup_sha256": "1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed",
+  "end": "2026-12-14T00:00:19.955069+00:00",
+  "wall_s": 258.0329557320001,
+  "child_high_water_kib_cumulative": 365716,
+  "outputs": {
+    "REPORT.md": "7950008f2b133c19c0f1c71fd2abb8416a8ec63fda664cad2bf9ef9ec5497812",
+    "batches.csv": "0ade2e39ac85c548fb4c3dca4ae38d21015eb673b085c4917b62f066af87351b",
+    "checks.json": "f57c0a27babaa6c81ef23094709d485dd6f0fb718b958b0480e6830e29d4c26a",
+    "eta_comparison.csv": "9f82d6363f57ac39d231b59d7efa063eb770158465b70d1619c2c5bb235e960d",
+    "example.geojson": "adf03879fe6910f406f9da1adc7ff8d00bb38a1c4a1fa54d3df97f33a75c87f9",
+    "graph.csv": "a8a5b8975445150550c3ceefb5195dc4144d68e8e4e98b23910c9ad9a5b23f62",
+    "hierarchy.png": "3168fc3f327e5cb3b1a9b93de8e6e53c97ad72fde304ee29b6d4cf2a1c8db288",
+    "index_checks.json": "8356fe9443666529eabdb169c374c06cbc1a5e5d967139099960cce41f537a0f",
+    "index_heldout.csv": "a3ae53c7734306d0aa9dd392f282e0258ffd28d85bed3288fd23d8edf3ef3652",
+    "index_summary.csv": "23529d8ebef9dbf3f23b74a72c68108c9b742cee48556c153732ed325215e5e5",
+    "index_trials.csv": "eb3afc92c83b3d77c3f06bf699e7e07117761d6a65cbe9e35d8c8914b87a4137",
+    "input_provenance.json": "4a3450ce23440860f50ed66fa50946b00cd37b2012108c5f1e612929253b28ba",
+    "latency.csv": "7727f8053fada53fda66a02c99a5425805cea8b4dbc840d665b39e2fd9ac70eb",
+    "latency.png": "8d635d9f8eb6ba5903aff102e463d1b7e18f450a84aa1f3cc022785d4c6f834c",
+    "map_data.js": "27ab168b22e04429ef061007ad0adeebaf051e35aebe7716566d0435ce979bc2",
+    "midtown.graph": "644962057cb7724243b3a78c2aba386f2f1221a2c256d7fa4e00d1d7acf158b1",
+    "queries.csv": "c4cc3f36f5f8b535afeb62934425590b120817448e731889a5082d678778c4c9",
+    "routes.jsonl": "7538578244b9ca04f3d570a441cf8a96976194ed2ecf2de71c01711ae0aedfa8",
+    "run.log": "bf5ad7ad49a5aaaf9e98e254ef44804918d74faad9edad9e458927b21b4abfa7",
+    "summary.csv": "04b77085f464bf2aa316e5522c65aa3f3fcf77194ec2d783c92794110f117246"
+  }
+}
