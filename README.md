@@ -1,6 +1,6 @@
 # Geospatial Routing Engine
 
-Finds the shortest or fastest driving routes on a road map. Written in C++20 with Python bindings, a command-line tool, and an offline NYC map viewer.
+Finds the shortest or fastest driving routes on a road map. Written in C++20 with Python bindings, a command-line tool, and a [live NYC route explorer](https://creator101-commits.github.io/geospatial-routing-engine/).
 
 Supports Dijkstra, A*, bidirectional Dijkstra, and contraction hierarchies (a pre-built road index that makes repeated searches much faster).
 

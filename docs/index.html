@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NYC Road Routing Engine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #fafafa;
+        --surface: #ffffff;
+        --map-bg: #f2f2f2;
+        --ink: #111111;
+        --muted: #666666;
+        --border: #e5e5e5;
+        --border-strong: #cccccc;
+        --road: #d8d8d8;
+        --dist: #111111;
+        --time: #737373;
+        --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      html {
+        font-size: 16px;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 0.9375rem;
+        line-height: 1.55;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+      }
+
+      .page {
+        max-width: 960px;
+        margin-inline: auto;
+        padding: 2.25rem 1.5rem 3.5rem;
+      }
+
+      .site-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1.5rem;
+        margin-bottom: 2.75rem;
+      }
+
+      .site-header h1 {
+        margin: 0;
+        font-size: 1.625rem;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        line-height: 1.2;
+      }
+
+      .intro {
+        margin: 0.45rem 0 0;
+        max-width: 58ch;
+        color: var(--muted);
+        font-size: 0.9375rem;
+      }
+
+      .gh-link {
+        flex-shrink: 0;
+        color: var(--ink);
+        font-size: 0.875rem;
+        font-weight: 500;
+        text-decoration: none;
+        padding: 0.45rem 0.85rem;
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        background: var(--surface);
+      }
+
+      @media (hover: hover) {
+        .gh-link:hover {
+          border-color: var(--ink);
+        }
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+      }
+
+      .step {
+        margin-bottom: 3.5rem;
+      }
+
+      .step-head {
+        margin-bottom: 1rem;
+      }
+
+      .step-head h2 {
+        margin: 0;
+        font-size: 1.125rem;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+      }
+
+      .step-head p {
+        margin: 0.3rem 0 0;
+        max-width: 62ch;
+        color: var(--muted);
+        font-size: 0.875rem;
+      }
+
+      .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.75rem;
+      }
+
+      .trip-select {
+        font: inherit;
+        font-size: 0.84375rem;
+        font-weight: 500;
+        color: var(--ink);
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        padding: 0.42rem 0.75rem;
+        max-width: 100%;
+      }
+
+      .pill-group {
+        display: inline-flex;
+        gap: 0.4rem;
+        flex-wrap: wrap;
+      }
+
+      .pill-btn {
+        font: inherit;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        padding: 0.4rem 0.8rem;
+        border-radius: 6px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--muted);
+        cursor: pointer;
+      }
+
+      .pill-btn[aria-pressed="true"] {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: #ffffff;
+      }
+
+      .map-wrap {
+        position: relative;
+        width: 100%;
+        height: 490px;
+        background: var(--map-bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      svg#map {
+        width: 100%;
+        height: 100%;
+        display: block;
+        cursor: grab;
+        user-select: none;
+        touch-action: none;
+      }
+
+      svg#map.dragging {
+        cursor: grabbing;
+      }
+
+      .map-zoom {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 4;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .zoom-btn {
+        width: 30px;
+        height: 30px;
+        border: 1px solid var(--border-strong);
+        border-radius: 5px;
+        background: var(--surface);
+        color: var(--ink);
+        font-family: var(--font-mono);
+        font-size: 0.8125rem;
+        cursor: pointer;
+      }
+
+      .map-key {
+        position: absolute;
+        left: 12px;
+        bottom: 12px;
+        z-index: 4;
+        display: flex;
+        gap: 1rem;
+        padding: 0.35rem 0.7rem;
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.94);
+        border: 1px solid var(--border);
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+
+      .map-key span {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+
+      .sw {
+        width: 14px;
+        height: 3px;
+        display: inline-block;
+      }
+
+      .sw.dist { background: var(--dist); }
+      .sw.time { border-top: 3px dashed var(--time); height: 0; }
+
+      .road {
+        fill: none;
+        stroke: var(--road);
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.5;
+      }
+
+      .route-line {
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 5.5;
+      }
+
+      .route-line.dist { stroke: var(--dist); }
+      .route-line.time { stroke: var(--time); stroke-dasharray: 10 7; }
+
+      .active-edge {
+        fill: none;
+        stroke: #ef4444;
+        stroke-linecap: round;
+        stroke-width: 8;
+      }
+
+      .pin-start { fill: var(--ink); stroke: #ffffff; stroke-width: 3; }
+      .pin-end { fill: #ffffff; stroke: var(--ink); stroke-width: 3; }
+      .pin-cursor { fill: #ef4444; stroke: #ffffff; stroke-width: 2.5; }
+
+      .map-label {
+        fill: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 16px;
+        font-weight: 600;
+        paint-order: stroke;
+        stroke: #f2f2f2;
+        stroke-linejoin: round;
+        stroke-width: 5px;
+      }
+
+      .controls-row {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        margin-top: 0.85rem;
+        flex-wrap: wrap;
+      }
+
+      input[type="range"] {
+        flex: 1;
+        min-width: 140px;
+        accent-color: var(--ink);
+        cursor: pointer;
+      }
+
+      .mono {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 0.8125rem;
+      }
+
+      .muted {
+        color: var(--muted);
+      }
+
+      .metrics-inline {
+        margin-top: 0.75rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem 1.25rem;
+      }
+
+      .metrics-inline strong {
+        color: var(--ink);
+        font-weight: 500;
+      }
+
+      .chart-stage {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 1rem 1rem 0.75rem;
+      }
+
+      .chart-stage svg {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+
+      .presets {
+        display: inline-flex;
+        gap: 0.85rem;
+        flex-wrap: wrap;
+      }
+
+      .text-btn {
+        border: 0;
+        background: transparent;
+        padding: 0.2rem 0;
+        font: inherit;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: var(--ink);
+        cursor: pointer;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .site-footer {
+        margin-top: 1rem;
+        font-size: 0.8125rem;
+        color: var(--muted);
+      }
+
+      .site-footer a {
+        color: var(--ink);
+        text-underline-offset: 3px;
+      }
+
+      @media (max-width: 720px) {
+        .page {
+          padding: 1.25rem 1rem 2.5rem;
+        }
+        .site-header {
+          flex-direction: column;
+        }
+        .map-wrap {
+          height: 380px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="site-header">
+        <div>
+          <h1>NYC Road Routing Engine</h1>
+          <p class="intro">
+            C++20 road router on 139,262 one-way NYC streets. Compare shortest vs fastest paths block by block, then check when pre-built shortcut highways beat A*.
+          </p>
+        </div>
+        <a
+          class="gh-link"
+          href="https://github.com/Creator101-commits/geospatial-routing-engine"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub &rarr;
+        </a>
+      </header>
+
+      <main>
+        <section class="step">
+          <div class="step-head">
+            <h2>1. Shortest distance vs fastest speed</h2>
+            <p>
+              Pick an NYC trip and drag the block slider to walk the directed road edges.
+            </p>
+          </div>
+
+          <div class="bar">
+            <div>
+              <label class="sr-only" for="trip-select">Select NYC trip</label>
+              <select id="trip-select" class="trip-select"></select>
+            </div>
+            <div class="pill-group" role="group" aria-label="Route display">
+              <button class="pill-btn" id="mode-both" type="button" aria-pressed="true">Both</button>
+              <button class="pill-btn" id="mode-distance" type="button" aria-pressed="false">Shortest</button>
+              <button class="pill-btn" id="mode-time" type="button" aria-pressed="false">Fastest</button>
+            </div>
+          </div>
+
+          <div class="map-wrap">
+            <div class="map-zoom" aria-label="Zoom controls">
+              <button class="zoom-btn" id="zoom-in" type="button" aria-label="Zoom in">+</button>
+              <button class="zoom-btn" id="zoom-out" type="button" aria-label="Zoom out">-</button>
+              <button class="zoom-btn" id="zoom-fit" type="button" aria-label="Reset view" style="font-size:0.68rem">Fit</button>
+            </div>
+
+            <svg id="map" viewBox="0 0 1000 660" role="img" aria-label="NYC road routing map">
+              <g id="viewport">
+                <g id="roads" aria-hidden="true"></g>
+                <path id="path-dist" class="route-line dist" aria-hidden="true"></path>
+                <path id="path-time" class="route-line time" aria-hidden="true"></path>
+                <path id="active-edge" class="active-edge" aria-hidden="true"></path>
+                <circle id="start-pin" class="pin-start" r="8" aria-hidden="true"></circle>
+                <circle id="end-pin" class="pin-end" r="8" aria-hidden="true"></circle>
+                <circle id="cursor-pin" class="pin-cursor" r="5.5" aria-hidden="true"></circle>
+                <text id="start-label" class="map-label">Start</text>
+                <text id="end-label" class="map-label">End</text>
+              </g>
+            </svg>
+
+            <div class="map-key">
+              <span><i class="sw dist"></i>Shortest</span>
+              <span><i class="sw time"></i>Fastest (dashed)</span>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <label for="edge-slider" class="mono">Edge <strong id="edge-counter">1 / 1</strong></label>
+            <input id="edge-slider" type="range" min="0" max="1" step="1" value="0" />
+            <span id="edge-detail" class="mono muted">-</span>
+          </div>
+
+          <div class="metrics-inline mono muted" id="route-metrics"></div>
+        </section>
+
+        <section class="step">
+          <div class="step-head">
+            <h2>2. Contraction hierarchy break-even</h2>
+            <p>
+              Pre-building shortcut edges takes seconds up front, then cuts search time. Slide the route count to see when it beats A*.
+            </p>
+          </div>
+
+          <div class="bar">
+            <div class="pill-group" role="group" aria-label="Index objective">
+              <button class="pill-btn" id="amort-time" type="button" aria-pressed="true">Travel time</button>
+              <button class="pill-btn" id="amort-dist" type="button" aria-pressed="false">Distance</button>
+            </div>
+            <div class="presets">
+              <button class="text-btn" type="button" data-q="500">500</button>
+              <button class="text-btn" type="button" data-q="1768">1,768</button>
+              <button class="text-btn" type="button" data-q="8888">8,888</button>
+            </div>
+          </div>
+
+          <div class="chart-stage" id="amort-chart"></div>
+
+          <div class="controls-row">
+            <label for="query-slider" class="mono">Routes: <strong id="query-count-label">5,000</strong></label>
+            <input id="query-slider" type="range" min="100" max="20000" step="50" value="5000" />
+          </div>
+
+          <div class="metrics-inline mono muted" id="amort-metrics"></div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        Routes use fixed OpenStreetMap speeds, not live traffic or GPS traces.
+        <span id="attribution">Map data (c) OpenStreetMap contributors.</span>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">ODbL 1.0</a>
+      </footer>
+    </div>
+
+    <script defer src="./map_data.js"></script>
+    <script>
+      (() => {
+        const SVG_NS = "http://www.w3.org/2000/svg";
+        const W = 1000;
+        const H = 660;
+        const PAD = 88;
+
+        const INDEX_BENCH = {
+          time: {
+            astar_mean_ms: 4.40522,
+            ch_mean_ms: 0.63533,
+            astar_exp: 12730,
+            ch_exp: 568,
+            setup_s: 6.66313,
+            breakeven: 1768,
+          },
+          distance: {
+            astar_mean_ms: 2.62885,
+            ch_mean_ms: 0.87759,
+            astar_exp: 6658,
+            ch_exp: 813,
+            setup_s: 15.56350,
+            breakeven: 8888,
+          },
+        };
+
+        const svg = document.getElementById("map");
+        const viewport = document.getElementById("viewport");
+        const roadLayer = document.getElementById("roads");
+        const pathDist = document.getElementById("path-dist");
+        const pathTime = document.getElementById("path-time");
+        const activeEdgePath = document.getElementById("active-edge");
+        const startPin = document.getElementById("start-pin");
+        const endPin = document.getElementById("end-pin");
+        const cursorPin = document.getElementById("cursor-pin");
+        const startLabel = document.getElementById("start-label");
+        const endLabel = document.getElementById("end-label");
+        const tripSelect = document.getElementById("trip-select");
+        const edgeSlider = document.getElementById("edge-slider");
+
+        let trips = [];
+        let activeIdx = 0;
+        let routeMode = "both";
+        let edgeIdx = 0;
+        let currentProj = null;
+        let amortObj = "time";
+
+        let zoom = 1;
+        let panX = 0;
+        let panY = 0;
+        let dragging = false;
+        let dragOrigin = { x: 0, y: 0, panX: 0, panY: 0 };
+
+        const applyTransform = () => {
+          viewport.setAttribute(
+            "transform",
+            `translate(${(W / 2 + panX).toFixed(2)} ${(H / 2 + panY).toFixed(2)}) scale(${zoom.toFixed(4)}) translate(${-W / 2} ${-H / 2})`
+          );
+        };
+        const resetView = () => {
+          zoom = 1;
+          panX = 0;
+          panY = 0;
+          applyTransform();
+        };
+
+        const validPt = (p) => Array.isArray(p) && p.length >= 2 && Number.isFinite(Number(p[0])) && Number.isFinite(Number(p[1]));
+        const fmtMin = (s) => `${(Number(s) / 60).toFixed(1)}m`;
+        const fmtKm = (m) => `${(Number(m) / 1000).toFixed(2)} km`;
+
+        function samePath(a, b) {
+          if (a.length !== b.length) return false;
+          for (let i = 0; i < a.length; i++) {
+            if (a[i][0] !== b[i][0] || a[i][1] !== b[i][1]) return false;
+          }
+          return true;
+        }
+
+        function haversineM(p1, p2) {
+          const R = 6371000;
+          const r = (d) => (d * Math.PI) / 180;
+          const a = Math.sin(r(p2[1] - p1[1]) / 2) ** 2 + Math.cos(r(p1[1])) * Math.cos(r(p2[1])) * Math.sin(r(p2[0] - p1[0]) / 2) ** 2;
+          return 2 * R * Math.asin(Math.sqrt(a));
+        }
+
+        function projectCoords(coords) {
+          const lons = coords.map((p) => Number(p[0]));
+          const lats = coords.map((p) => Number(p[1]));
+          let minLon = Math.min(...lons);
+          let maxLon = Math.max(...lons);
+          let minLat = Math.min(...lats);
+          let maxLat = Math.max(...lats);
+          const spanLon = Math.max(maxLon - minLon, 0.0025);
+          const spanLat = Math.max(maxLat - minLat, 0.0025);
+          minLon -= spanLon * 0.18;
+          maxLon += spanLon * 0.18;
+          minLat -= spanLat * 0.18;
+          maxLat += spanLat * 0.18;
+          const midLat = ((minLat + maxLat) / 2) * (Math.PI / 180);
+          const lonScale = Math.max(Math.cos(midLat), 0.01);
+          const projW = (maxLon - minLon) * lonScale;
+          const projH = maxLat - minLat;
+          const scale = Math.min((W - 2 * PAD) / projW, (H - 2 * PAD) / projH);
+          const left = (W - projW * scale) / 2;
+          const top = (H - projH * scale) / 2;
+          return (p) => [
+            left + (Number(p[0]) - minLon) * lonScale * scale,
+            top + (maxLat - Number(p[1])) * scale,
+          ];
+        }
+
+        function toPathD(coords, proj) {
+          return coords.map((p, i) => `${i === 0 ? "M" : "L"} ${proj(p)[0].toFixed(2)} ${proj(p)[1].toFixed(2)}`).join(" ");
+        }
+
+        function drawRoads(proj) {
+          const segs = [];
+          for (const seg of window.ROUTE_DATA.roads) {
+            if (!Array.isArray(seg) || seg.length < 2 || !seg.every(validPt)) continue;
+            segs.push(toPathD(seg, proj));
+          }
+          const el = document.createElementNS(SVG_NS, "path");
+          el.setAttribute("class", "road");
+          el.setAttribute("d", segs.join(" "));
+          roadLayer.replaceChildren(el);
+        }
+
+        function renderEdgeStep() {
+          const trip = trips[activeIdx];
+          if (!trip || !currentProj) return;
+          const route = routeMode === "time" ? trip.time : trip.distance;
+          const coords = route.coordinates;
+          const nEdges = Math.max(1, coords.length - 1);
+          edgeIdx = Math.max(0, Math.min(nEdges - 1, edgeIdx));
+
+          edgeSlider.max = String(nEdges - 1);
+          edgeSlider.value = String(edgeIdx);
+          document.getElementById("edge-counter").textContent = `${edgeIdx + 1} / ${nEdges}`;
+
+          let cumM = 0;
+          let totalM = 0;
+          let thisM = 0;
+          for (let i = 0; i < nEdges; i++) {
+            const m = haversineM(coords[i], coords[i + 1]);
+            totalM += m;
+            if (i <= edgeIdx) cumM += m;
+            if (i === edgeIdx) thisM = m;
+          }
+          const scale = totalM > 0 ? route.distance_m / totalM : 1;
+          document.getElementById("edge-detail").textContent = `${Math.round(thisM * scale)} m · ${fmtKm(cumM * scale)} cumulative`;
+
+          const a = currentProj(coords[edgeIdx]);
+          const b = currentProj(coords[edgeIdx + 1]);
+          activeEdgePath.setAttribute("d", `M ${a[0].toFixed(2)} ${a[1].toFixed(2)} L ${b[0].toFixed(2)} ${b[1].toFixed(2)}`);
+          cursorPin.setAttribute("cx", b[0].toFixed(2));
+          cursorPin.setAttribute("cy", b[1].toFixed(2));
+        }
+
+        function renderRoutes() {
+          const trip = trips[activeIdx];
+          if (!trip) return;
+          currentProj = projectCoords([...trip.distance.coordinates, ...trip.time.coordinates]);
+          drawRoads(currentProj);
+
+          const showDist = routeMode === "both" || routeMode === "distance";
+          const showTime = routeMode === "both" || routeMode === "time";
+
+          pathDist.setAttribute("d", showDist ? toPathD(trip.distance.coordinates, currentProj) : "");
+          pathTime.setAttribute("d", showTime ? toPathD(trip.time.coordinates, currentProj) : "");
+
+          const start = currentProj(trip.distance.coordinates[0]);
+          const end = currentProj(trip.distance.coordinates[trip.distance.coordinates.length - 1]);
+          startPin.setAttribute("cx", start[0]);
+          startPin.setAttribute("cy", start[1]);
+          endPin.setAttribute("cx", end[0]);
+          endPin.setAttribute("cy", end[1]);
+          startLabel.setAttribute("x", start[0] + 13);
+          startLabel.setAttribute("y", start[1] - 10);
+          endLabel.setAttribute("x", end[0] + 13);
+          endLabel.setAttribute("y", end[1] - 10);
+
+          document.getElementById("route-metrics").innerHTML =
+            `<span>Shortest: <strong>${fmtKm(trip.distance.distance_m)}</strong> (${fmtMin(trip.distance.static_duration_s)}, ${trip.distance.coordinates.length - 1} edges)</span>` +
+            `<span>Fastest: <strong>${fmtKm(trip.time.distance_m)}</strong> (${fmtMin(trip.time.static_duration_s)}, ${trip.time.coordinates.length - 1} edges)</span>` +
+            `<span>ML ETA: <strong>${fmtMin(trip.eta_s)}</strong> (80% ${fmtMin(trip.lower_s)}–${fmtMin(trip.upper_s)})</span>`;
+
+          ["both", "distance", "time"].forEach((k) => {
+            document.getElementById(`mode-${k}`).setAttribute("aria-pressed", String(k === routeMode));
+          });
+          renderEdgeStep();
+        }
+
+        function renderAmortization() {
+          const cfg = INDEX_BENCH[amortObj];
+          const N = Number(document.getElementById("query-slider").value);
+          document.getElementById("query-count-label").textContent = N.toLocaleString();
+
+          const astarTotal = (N * cfg.astar_mean_ms) / 1000;
+          const chTotal = cfg.setup_s + (N * cfg.ch_mean_ms) / 1000;
+          const delta = astarTotal - chTotal;
+
+          document.getElementById("amort-metrics").innerHTML =
+            `<span>A*: <strong>${astarTotal.toFixed(2)}s</strong> (${cfg.astar_exp.toLocaleString()} nodes/route)</span>` +
+            `<span>CH: <strong>${chTotal.toFixed(2)}s</strong> (${cfg.setup_s.toFixed(1)}s build, ${cfg.ch_exp.toLocaleString()} nodes/route)</span>` +
+            `<span>${delta >= 0 ? `CH faster by <strong>${delta.toFixed(1)}s</strong>` : `A* faster by <strong>${Math.abs(delta).toFixed(1)}s</strong>`} (break-even ${cfg.breakeven.toLocaleString()})</span>`;
+
+          const cw = 780;
+          const ch = 225;
+          const pL = 48;
+          const pR = 20;
+          const pT = 18;
+          const pB = 30;
+          const maxQ = 20000;
+          const maxY = Math.max((maxQ * cfg.astar_mean_ms) / 1000, cfg.setup_s + (maxQ * cfg.ch_mean_ms) / 1000) * 1.06;
+          const x = (q) => pL + (q / maxQ) * (cw - pL - pR);
+          const y = (s) => pT + (1 - s / maxY) * (ch - pT - pB);
+          const beX = x(cfg.breakeven);
+          const beY = y((cfg.breakeven * cfg.astar_mean_ms) / 1000);
+          const curX = x(N);
+
+          document.getElementById("amort-chart").innerHTML = `
+            <svg viewBox="0 0 ${cw} ${ch}" role="img" aria-label="Total time for A* versus Contraction Hierarchy">
+              <line x1="${pL}" y1="${y(0).toFixed(1)}" x2="${cw - pR}" y2="${y(0).toFixed(1)}" stroke="#efefef" stroke-width="1"/>
+              <line x1="${pL}" y1="${y(maxY / 2).toFixed(1)}" x2="${cw - pR}" y2="${y(maxY / 2).toFixed(1)}" stroke="#efefef" stroke-width="1"/>
+              <text x="${pL - 8}" y="${y(0) + 3}" text-anchor="end" font-size="11" font-family="JetBrains Mono, monospace" fill="#666666">0s</text>
+              <text x="${pL - 8}" y="${y(maxY / 2) + 3}" text-anchor="end" font-size="11" font-family="JetBrains Mono, monospace" fill="#666666">${(maxY / 2).toFixed(0)}s</text>
+              <text x="${pL - 8}" y="${pT + 6}" text-anchor="end" font-size="11" font-family="JetBrains Mono, monospace" fill="#666666">${maxY.toFixed(0)}s</text>
+
+              <line x1="${pL}" y1="${y(0).toFixed(1)}" x2="${x(maxQ).toFixed(1)}" y2="${y((maxQ * cfg.astar_mean_ms) / 1000).toFixed(1)}" stroke="#8c8c8c" stroke-width="2" stroke-dasharray="6 4"/>
+              <line x1="${pL}" y1="${y(cfg.setup_s).toFixed(1)}" x2="${x(maxQ).toFixed(1)}" y2="${y(cfg.setup_s + (maxQ * cfg.ch_mean_ms) / 1000).toFixed(1)}" stroke="#111111" stroke-width="2.4"/>
+
+              <text x="${x(maxQ) - 6}" y="${y((maxQ * cfg.astar_mean_ms) / 1000) - 8}" text-anchor="end" font-size="11" font-family="JetBrains Mono, monospace" fill="#666666">A*</text>
+              <text x="${x(maxQ) - 6}" y="${y(cfg.setup_s + (maxQ * cfg.ch_mean_ms) / 1000) - 8}" text-anchor="end" font-size="11" font-family="JetBrains Mono, monospace" fill="#111111">Contraction Hierarchy</text>
+
+              <line x1="${beX.toFixed(1)}" y1="${pT}" x2="${beX.toFixed(1)}" y2="${ch - pB}" stroke="#cccccc" stroke-width="1" stroke-dasharray="3 3"/>
+              <circle cx="${beX.toFixed(1)}" cy="${beY.toFixed(1)}" r="3.5" fill="#111111"/>
+              <text x="${Math.min(cw - 140, beX + 8).toFixed(1)}" y="${Math.max(pT + 14, beY - 8).toFixed(1)}" font-size="11" font-family="JetBrains Mono, monospace" fill="#666666">Break-even: ${cfg.breakeven.toLocaleString()}</text>
+
+              <line x1="${curX.toFixed(1)}" y1="${pT}" x2="${curX.toFixed(1)}" y2="${ch - pB}" stroke="#111111" stroke-width="1.2"/>
+              <circle cx="${curX.toFixed(1)}" cy="${y(astarTotal).toFixed(1)}" r="4" fill="#8c8c8c" stroke="#ffffff" stroke-width="1.8"/>
+              <circle cx="${curX.toFixed(1)}" cy="${y(chTotal).toFixed(1)}" r="4" fill="#111111" stroke="#ffffff" stroke-width="1.8"/>
+
+              <text x="${pL}" y="${ch - 6}" font-size="11" font-family="JetBrains Mono, monospace" fill="#666666">0</text>
+              <text x="${x(10000).toFixed(1)}" y="${ch - 6}" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="#666666">10,000</text>
+              <text x="${cw - pR}" y="${ch - 6}" text-anchor="end" font-size="11" font-family="JetBrains Mono, monospace" fill="#666666">20,000</text>
+            </svg>
+          `;
+
+          document.getElementById("amort-time").setAttribute("aria-pressed", String(amortObj === "time"));
+          document.getElementById("amort-dist").setAttribute("aria-pressed", String(amortObj === "distance"));
+        }
+
+        function init() {
+          const data = window.ROUTE_DATA;
+          if (!data || !Array.isArray(data.trips) || !Array.isArray(data.roads)) return;
+          trips = data.trips;
+          const firstSplit = trips.findIndex((t) => !samePath(t.distance.coordinates, t.time.coordinates));
+          activeIdx = firstSplit >= 0 ? firstSplit : 0;
+
+          if (data.attribution) {
+            document.getElementById("attribution").textContent = String(data.attribution);
+          }
+
+          tripSelect.replaceChildren();
+          trips.forEach((trip, idx) => {
+            const opt = document.createElement("option");
+            opt.value = String(idx);
+            const distinct = !samePath(trip.distance.coordinates, trip.time.coordinates);
+            opt.textContent = trip.label + (distinct ? " (2 different paths)" : "");
+            tripSelect.append(opt);
+          });
+          tripSelect.value = String(activeIdx);
+          tripSelect.addEventListener("change", () => {
+            activeIdx = Number(tripSelect.value);
+            edgeIdx = 0;
+            resetView();
+            renderRoutes();
+          });
+
+          ["both", "distance", "time"].forEach((k) => {
+            document.getElementById(`mode-${k}`).addEventListener("click", () => {
+              routeMode = k;
+              renderRoutes();
+            });
+          });
+
+          edgeSlider.addEventListener("input", () => {
+            edgeIdx = Number(edgeSlider.value);
+            renderEdgeStep();
+          });
+
+          document.getElementById("amort-time").addEventListener("click", () => {
+            amortObj = "time";
+            renderAmortization();
+          });
+          document.getElementById("amort-dist").addEventListener("click", () => {
+            amortObj = "distance";
+            renderAmortization();
+          });
+          document.getElementById("query-slider").addEventListener("input", renderAmortization);
+          document.querySelectorAll("[data-q]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              document.getElementById("query-slider").value = btn.dataset.q;
+              renderAmortization();
+            });
+          });
+
+          document.getElementById("zoom-in").addEventListener("click", () => {
+            zoom = Math.min(4.5, zoom * 1.25);
+            applyTransform();
+          });
+          document.getElementById("zoom-out").addEventListener("click", () => {
+            zoom = Math.max(0.75, zoom / 1.25);
+            applyTransform();
+          });
+          document.getElementById("zoom-fit").addEventListener("click", resetView);
+
+          svg.addEventListener("pointerdown", (e) => {
+            dragging = true;
+            svg.classList.add("dragging");
+            svg.setPointerCapture(e.pointerId);
+            dragOrigin = { x: e.clientX, y: e.clientY, panX, panY };
+          });
+          svg.addEventListener("pointermove", (e) => {
+            if (!dragging) return;
+            const rect = svg.getBoundingClientRect();
+            panX = dragOrigin.panX + (e.clientX - dragOrigin.x) * (W / Math.max(rect.width, 1));
+            panY = dragOrigin.panY + (e.clientY - dragOrigin.y) * (H / Math.max(rect.height, 1));
+            applyTransform();
+          });
+          const stopDrag = () => {
+            dragging = false;
+            svg.classList.remove("dragging");
+          };
+          svg.addEventListener("pointerup", stopDrag);
+          svg.addEventListener("pointercancel", stopDrag);
+
+          applyTransform();
+          renderRoutes();
+          renderAmortization();
+        }
+
+        document.addEventListener("DOMContentLoaded", init, { once: true });
+      })();
+    </script>
+  </body>
+</html>
